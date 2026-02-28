@@ -9,6 +9,7 @@
 - **用戶**：寧波本地人、外地學習者、語言研究者
 - **平台**：Android（Flutter），完全離線運行
 - **語言**：App UI 用繁體中文
+- **GitHub**：https://github.com/YuanJue-JigmeDorje/ala-ningbo（CC BY-NC 4.0）
 
 ---
 
@@ -16,33 +17,34 @@
 
 ```
 NB_Dict/
-├── data/
-│   ├── dictionary1/          # 4 本詞典的索引 TSV（~34K 行）
-│   └── dictionary2/          # 字表、詞表、各地字表 TSV（~85K 行）
-│       ├── 各地字表/          # 甬城、定海、鎮海、北侖、岱山
-│       └── script/           # 原始數據處理腳本（參考用，非 build 用）
+├── data/                         # ★ 原始 TSV 數據（不納入 git，來自第三方）
+│   ├── dictionary1/              # 4 本詞典的索引 TSV（~34K 行）
+│   └── dictionary2/              # 字表、詞表、各地字表 TSV（~85K 行）
+│       ├── 各地字表/              # 甬城、定海、鎮海、北侖、岱山
+│       └── script/               # 原始數據處理腳本（參考用，非 build 用）
 ├── scripts/
-│   └── build_db.py           # ★ 主要：TSV → SQLite 預處理腳本
-├── app/                      # Flutter App
+│   └── build_db.py               # ★ 主要：TSV → SQLite 預處理腳本
+├── app/                          # Flutter App
 │   ├── assets/
-│   │   └── ningbo_dict.db    # ★ 編譯產物（由 build_db.py 生成）
+│   │   └── ningbo_dict.db        # ★ 編譯產物（由 build_db.py 生成）
 │   ├── lib/
 │   │   ├── main.dart
-│   │   ├── app.dart          # 路由 + MaterialApp
+│   │   ├── app.dart              # 路由 + MaterialApp
 │   │   ├── core/
-│   │   │   ├── db/           # database.dart, entry_dao.dart, favorite_dao.dart, history_dao.dart
-│   │   │   └── models/       # Entry, Pronunciation, Definition, EntryDetail
+│   │   │   ├── db/               # database.dart, entry_dao.dart, favorite_dao.dart, history_dao.dart
+│   │   │   └── models/           # Entry, Pronunciation, Definition, EntryDetail
 │   │   ├── features/
-│   │   │   ├── search/       # search_page.dart, search_provider.dart + widgets/
-│   │   │   ├── detail/       # detail_page.dart + widgets/regional_table.dart
-│   │   │   ├── browse/       # browse_page.dart（按類別/按聲母）
-│   │   │   └── favorites/    # favorites_page.dart
+│   │   │   ├── search/           # search_page.dart, search_provider.dart + widgets/
+│   │   │   ├── detail/           # detail_page.dart + widgets/regional_table.dart
+│   │   │   ├── browse/           # browse_page.dart（按類別/按聲母）
+│   │   │   └── favorites/        # favorites_page.dart（含 favoritesRefreshProvider）
 │   │   └── shared/
-│   │       ├── theme.dart    # Material 3 深藍主題 + source colors
+│   │       ├── theme.dart        # Material 3 深藍主題 + source colors
 │   │       └── widgets/source_badge.dart
 │   └── pubspec.yaml
-├── DESIGN.md                 # 完整設計文檔（架構/Schema/頁面設計）
-└── CLAUDE.md                 # 本文件
+├── DESIGN.md                     # 完整設計文檔（架構/Schema/頁面設計）
+├── README.md                     # 公開 README（含數據來源致謝）
+└── CLAUDE.md                     # 本文件
 ```
 
 ---
@@ -80,6 +82,9 @@ NB_Dict/
 - `favorites`、`search_history`：App 端本地數據
 
 **地區欄位值：** `NULL`=甬城, `'定海'`, `'鎮海'`, `'北侖'`, `'岱山'`
+
+**釋義數據現實（重要）：**
+tang1997、zhu1996、ala_vocab、ala_idiom、yinxian 這五個來源的 `definition` 欄位**全部為 NULL**，只有 `page_number`（書目索引）。只有 `dict2`（吳語學堂）有 13,986 條實際釋義文字。詳情頁已分為「釋義」和「書目索引」兩個區塊分別顯示。
 
 ---
 
@@ -122,30 +127,43 @@ flutter devices
 
 ## 當前開發狀態
 
-### ✅ 已完成
+### ✅ 已完成並驗證
 - Python 預處理腳本（`scripts/build_db.py`）— 完整可用
 - SQLite 資料庫建構 — 43K 詞條，完整索引
-- Flutter 項目初始化 — Android 可成功編譯並安裝到手機
-- 核心功能代碼（20 個 Dart 文件）：
-  - 搜尋頁（漢字 + 吳拼模糊反查 + 篩選 chips）
-  - 詞條詳情頁（發音卡 + 地區變體折疊表 + 釋義卡）
-  - 瀏覽頁（按類別 + 按聲母）
-  - 收藏頁（按時間/吳拼排序）
-  - 全部 Riverpod providers
-
-### 🔲 待確認（App 首次跑起來後需驗證）
-- [ ] 搜尋結果是否正確顯示
-- [ ] 詞條詳情頁發音 + 釋義是否正確載入
-- [ ] 地區發音折疊功能是否正常
-- [ ] 收藏 add/remove 是否持久化
-- [ ] 瀏覽按類別：確認類別列表正確
-- [ ] 首次啟動 DB 複製到 Documents 的速度（10MB）
+- Flutter 項目 — Android 編譯並安裝到手機，核心功能已實測通過
+- 搜尋頁（漢字 + 吳拼模糊反查 + 篩選 chips）— ✅ 正常
+- 詞條詳情頁（發音卡 + 地區變體 + 釋義/書目索引分區）— ✅ 正常
+- 瀏覽頁（12 個語義類別分組 + 按聲母）— ✅ 正常
+- 收藏頁（add/remove 持久化 + autoDispose 刷新 + 跨頁即時同步）— ✅ 正常
+- GitHub 開源發布 — https://github.com/YuanJue-JigmeDorje/ala-ningbo
 
 ### 🔲 後續功能（未做）
 - App 圖標（目前是 Flutter 預設圖標）
 - 設定頁（清除歷史、清除收藏、關於）
 - 音頻播放（架構已預留，待接入音頻數據）
 - 深色模式
+
+---
+
+## 重要架構決策與已修復的坑
+
+### 1. 資料庫必須以讀寫模式開啟
+`database.dart` 中 `openDatabase(dbPath)` **不能加** `readOnly: true`。
+`favorites` 和 `search_history` 表需要寫入，加了 readOnly 會導致所有寫操作報 `SQLITE_READONLY` 錯誤。
+
+### 2. 收藏列表刷新機制
+收藏列表用 `FutureProvider.autoDispose.family`（切 tab 後重新 fetch），但從詳情頁返回收藏頁時頁面仍 mounted，需要額外的刷新信號。
+解決方案：`favorites_page.dart` 暴露公開的 `favoritesRefreshProvider`（StateProvider<int>），`detail_page.dart` 每次 toggle 後遞增它，收藏列表 provider watch 這個計數器。
+
+### 3. 收藏查詢不能用 LEFT JOIN pronunciations
+`FavoriteDao.getAll()` 排序時不能 `LEFT JOIN pronunciations`——一個詞條有多個 region=NULL 的發音（來自不同書目），JOIN 會產生重複行。應改用子查詢作為 ORDER BY 鍵。
+
+### 4. 瀏覽分類層級
+原始 `definitions.category` 欄位直接來自各書目，繁/簡混用、有重複（`动物`/`動物`）。
+不在 DB 層歸一化，而是在 `browse_page.dart` 維護靜態的 `_kGroups` 映射（12 個語義組 → 各自對應的原始分類字串列表），查詢時用 `WHERE category IN (...)` 覆蓋所有別名。
+
+### 5. 釋義顯示分區
+詳情頁「釋義」區塊只顯示 `definition != null` 的條目（全文卡片）；`definition == null && pageNumber != null` 的條目單獨顯示在「書目索引」區塊（緊湊行列：來源標籤 + 頁碼）。
 
 ---
 
@@ -164,14 +182,14 @@ flutter devices
 
 ## 來源書目對應
 
-| code | 顯示名稱 | 顏色 |
-|------|----------|------|
-| tang1997 | 《寧波方言詞典》湯版（1997） | 深藍 |
-| zhu1996 | 《宁波方言词典》朱版（1996） | 深綠 |
-| ala_vocab | 《阿拉寧波話·修訂版》詞彙 | 紫 |
-| ala_idiom | 《阿拉寧波話·修訂版》俗語 | 紫 |
-| yinxian | 《鄞縣通志》（1937-1951） | 棕 |
-| dict2 | 吳語學堂寧波話詞表 | 青 |
+| code | 顯示名稱 | 顏色 | 有釋義文字 |
+|------|----------|------|------------|
+| tang1997 | 《寧波方言詞典》湯版（1997） | 深藍 | ❌ 僅頁碼 |
+| zhu1996 | 《宁波方言词典》朱版（1996） | 深綠 | ❌ 僅頁碼 |
+| ala_vocab | 《阿拉寧波話·修訂版》詞彙 | 紫 | ❌ 僅頁碼 |
+| ala_idiom | 《阿拉寧波話·修訂版》俗語 | 紫 | ❌ 僅頁碼 |
+| yinxian | 《鄞縣通志》（1937-1951） | 棕 | ❌ 僅頁碼 |
+| dict2 | 吳語學堂寧波話詞表 | 青 | ✅ 13,986 條 |
 
 ---
 
